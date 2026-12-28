@@ -34,6 +34,14 @@ async function login() {
   catch (e) { const b = new Alert(); b.title = 'Das hat nicht geklappt'; b.message = /invalid/i.test(e.message) ? 'E-Mail oder Passwort stimmt nicht.' : e.message; b.addAction('OK'); await b.presentAlert(); return false; }
 }
 
+// Fehler in Worte fassen, damit man im Widget sieht, was los ist
+function why(e) {
+  const m = String((e && e.message) || e || '');
+  if (/does not exist|could not find the table|schema cache|PGRST205|42P01/i.test(m)) return 'Livre ist in deinem Konto noch nicht eingerichtet. Führe setup.sql aus Livre (SETUP.md) in Supabase aus.';
+  if (/permission denied|42501/i.test(m)) return 'Kein Zugriff auf die Daten. Führe setup.sql aus Livre (SETUP.md) in Supabase noch einmal aus.';
+  if (/offline|internet|network|timed out|zeitüberschreitung|verbindung|could not connect|-1009|-1001/i.test(m)) return 'Kein Internet. Versucht es gleich wieder.';
+  return 'Gerade nicht erreichbar (' + m.slice(0, 80) + ').';
+}
 // ---------- Daten ----------
 const fm = FileManager.local(), CACHE = fm.joinPath(fm.documentsDirectory(), 'livre-widget.json');
 async function data() {
@@ -143,7 +151,7 @@ async function build(fam, mode) {
   if (!lock) { w.backgroundColor = C.bg; w.setPadding(14, 14, 12, 14); }
   w.url = APP; w.refreshAfterDate = new Date(Date.now() + 30 * 6e4);
   let D;
-  try { D = await data(); } catch (e) { txt(w, 'Livre', 13, 's', C.em); txt(w, 'Gerade nicht erreichbar.', 12, 'r', C.mut, 3); return w; }
+  try { D = await data(); } catch (e) { txt(w, 'Livre', 13, 's', lock ? null : C.em); txt(w, why(e), lock ? 10 : 11, 'r', lock ? null : C.mut, 5); return w; }
   if (D.login) { txt(w, 'Livre', 13, 's', lock ? null : C.em); txt(w, 'Bitte in Scriptable einmal auf „Livre“ tippen und anmelden.', lock ? 11 : 12, 'r', lock ? null : C.mut, 4); return w; }
   if (D.none) { txt(w, 'Livre', 13, 's', lock ? null : C.em); txt(w, 'Öffne Livre einmal, angemeldet und mit deinen Umsätzen. Danach erscheinen hier die Zahlen.', lock ? 11 : 12, 'r', lock ? null : C.mut, 5); return w; }
   if (lock) vLock(w, D, fam);
@@ -156,6 +164,7 @@ const MODE = String(args.widgetParameter || '').toLowerCase().trim();
 if (config.runsInWidget) { Script.setWidget(await build(config.widgetFamily, MODE)); }
 else {
   if (!kcGet('rt')) { await login(); }
+  if (kcGet('rt')) { try { await data(); } catch (e) { const x = new Alert(); x.title = 'Daten konnten nicht geladen werden'; x.message = why(e) + '\n\nGenau: ' + String((e && e.message) || e).slice(0, 300); x.addAction('OK'); await x.presentAlert(); } }
   const a = new Alert(); a.title = 'Livre-Widget'; a.message = kcGet('rt') ? 'Angemeldet. Vorschau ansehen:' : 'Nicht angemeldet.';
   const opts = kcGet('rt') ? [['Ausgaben', 'ausgaben'], ['Frei bis zum Gehalt', 'frei'], ['Letzte Ausgaben', 'buchungen']] : [];
   for (const [n] of opts) a.addAction(n);

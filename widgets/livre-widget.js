@@ -116,23 +116,32 @@ function vFreiLine(w, D) {
 }
 function lastRows(w, D, n, size) {
   const l = (D.last || []).slice(0, n); if (!l.length) txt(w, 'Keine Buchungen', size - 1, 'r', C.mut);
+  if (size < 13) { for (const t of l) { txt(w, t.n, size, 'm', C.ink, 1); txt(w, eur(t.a, 2) + ' · ' + dt(t.d), size - 2, 'r', C.mut, 1); w.addSpacer(6); } return; }
   for (const t of l) { const r = w.addStack(); r.layoutHorizontally(); r.centerAlignContent(); const a = r.addStack(); a.layoutVertically(); txt(a, t.n, size, 'm', C.ink, 1); txt(a, dt(t.d) + (t.c ? ' · ' + t.c : ''), size - 3, 'r', C.mut, 1); r.addSpacer(8); txt(r, eur(t.a, 2), size, 's', C.ink); w.addSpacer(5); }
 }
 function vFrei(w, D, fam) {
   if (D.free == null) { txt(w, 'FREI', 11, 's', C.em); w.addSpacer(4); txt(w, 'Trag in Livre deinen Kontostand ein, dann steht hier, wie viel frei ist.', 12, 'r', C.mut, 4); return; }
-  const neg = D.free < 0, box = fam === 'small' ? w : w.addStack();
-  if (fam === 'small') w.backgroundColor = C.deep; else { box.layoutVertically(); }
-  const ink = fam === 'small' ? C.white : C.ink, mut = fam === 'small' ? C.wmut : C.mut;
-  txt(box, (D.pay ? 'BIS ZUM GEHALT · ' : 'BIS ZUM ') + dt(D.until).toUpperCase(), 10, 's', fam === 'small' ? C.wmut : C.em, 1); box.addSpacer(2);
-  const n = txt(box, eur(Math.abs(D.free)), fam === 'small' ? 30 : 34, 'b', neg && fam !== 'small' ? C.apri : ink, 1); n.minimumScaleFactor = 0.6;
-  txt(box, neg ? 'fehlen dir etwa' : 'kannst du noch ausgeben', 11, 'r', mut, 2);
-  const days = Math.max(1, dayDiff(new Date(), pd(D.until)));
-  if (!neg) { box.addSpacer(4); txt(box, 'etwa ' + eur(D.free / days) + ' pro Tag', 11, 'm', ink, 1); }
-  if (fam === 'small') { w.addSpacer(); txt(w, 'Fixkosten und Termine abgezogen', 9, 'r', C.wmut, 2); stale(w, D, C.wmut); return; }
-  w.addSpacer(10); txt(w, 'ALS NÄCHSTES FÄLLIG', 10, 's', C.em); w.addSpacer(6);
-  const fx = (D.fix || []).slice(0, fam === 'medium' ? 2 : 5); if (!fx.length) txt(w, 'Keine Fixkosten erkannt', 12, 'r', C.mut);
-  for (const f of fx) { const r = w.addStack(); r.centerAlignContent(); txt(r, f.n, 12, 'm', C.ink, 1); r.addSpacer(8); txt(r, dt(f.d), 11, 'r', C.mut); r.addSpacer(8); txt(r, eur(f.a, 2), 12, 's', C.ink); w.addSpacer(4); }
-  if (fam === 'large') { if (D.bal != null) { w.addSpacer(6); const s = w.addStack(); txt(s, 'Kontostand', 12, 'r', C.mut); s.addSpacer(); txt(s, eur(D.bal, 2), 12, 's', C.ink); } w.addSpacer(12); txt(w, 'ZULETZT', 10, 's', C.em); w.addSpacer(6); lastRows(w, D, 2, 13); }
+  const neg = D.free < 0, small = fam === 'small', days = Math.max(1, dayDiff(new Date(), pd(D.until)));
+  const head = (st, ink, mut, lab) => {
+    txt(st, (D.pay ? 'BIS ZUM GEHALT · ' : 'BIS ZUM ') + dt(D.until).toUpperCase(), 10, 's', lab, 1); st.addSpacer(2);
+    const n = txt(st, eur(Math.abs(D.free)), fam === 'large' ? 34 : 30, 'b', neg && !small ? C.apri : ink, 1); n.minimumScaleFactor = 0.6;
+    txt(st, neg ? 'fehlen dir etwa' : 'kannst du noch ausgeben', 11, 'r', mut, 2);
+    if (!neg) { st.addSpacer(4); txt(st, 'etwa ' + eur(D.free / days) + ' pro Tag', 11, 'm', ink, 1); }
+  };
+  const fixRows = (st, n) => {
+    const fx = (D.fix || []).slice(0, n); if (!fx.length) txt(st, 'Keine Fixkosten erkannt', 12, 'r', C.mut);
+    for (const f of fx) { const r = st.addStack(); r.centerAlignContent(); const a = r.addStack(); a.layoutVertically(); txt(a, f.n, 12, 'm', C.ink, 1); txt(a, dt(f.d), 10, 'r', C.mut); r.addSpacer(); txt(r, eur(f.a, 2), 12, 's', C.ink); st.addSpacer(5); }
+  };
+  if (small) { w.backgroundColor = C.deep; head(w, C.white, C.wmut, C.wmut); w.addSpacer(); txt(w, 'Fixkosten und Termine abgezogen', 9, 'r', C.wmut, 2); stale(w, D, C.wmut); return; }
+  if (fam === 'medium') {
+    const top = w.addStack(); top.layoutHorizontally(); top.spacing = 14;
+    const l = top.addStack(); l.layoutVertically(); l.size = new Size(140, 0); head(l, C.ink, C.mut, C.em); l.addSpacer();
+    const r = top.addStack(); r.layoutVertically(); txt(r, 'ALS NÄCHSTES FÄLLIG', 10, 's', C.em); r.addSpacer(6); fixRows(r, 3); r.addSpacer();
+    w.addSpacer(); stale(w, D); return;
+  }
+  head(w, C.ink, C.mut, C.em);
+  w.addSpacer(12); txt(w, 'ALS NÄCHSTES FÄLLIG', 10, 's', C.em); w.addSpacer(6); fixRows(w, 4);
+  if (D.bal != null) { w.addSpacer(4); const s2 = w.addStack(); txt(s2, 'Kontostand', 12, 'r', C.mut); s2.addSpacer(); txt(s2, eur(D.bal, 2), 12, 's', C.ink); }
   w.addSpacer(); stale(w, D);
 }
 function vBuch(w, D, fam) {

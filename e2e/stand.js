@@ -1,0 +1,11 @@
+// Alte oder unvollständige Umsätze: Vergleiche enden beim letzten bekannten Tag, Abbuchungen liegen nie in der Vergangenheit. Start: node e2e/stand.js
+const {chromium,dev:dev0}=require('./lib');let bad=0;const ok=(n,x)=>{if(!x)bad++;console.log(x?'ok    ':'FEHLER',n)};
+const zwei=n=>String(n).padStart(2,'0'),L=[];for(const [y,m] of[[2026,8],[2026,9],[2026,10],[2026,11],[2026,12]])for(const [d,n,a] of[[1,'Hausverwaltung Muster','-600,00'],[5,'REWE','-50,00'],[10,'McFit','-25,00'],[20,'EDEKA','-70,00'],[26,'Arbeitgeber Test','2000,00']])L.push([y,m,d,n,a]);
+const file=f=>({name:'u.csv',mimeType:'text/csv',buffer:Buffer.from('IBAN Auftragskonto;Buchungstag;Name Zahlungsbeteiligter;Verwendungszweck;Betrag;Saldo nach Buchung\n'+L.filter(f).map(([y,m,d,n,a])=>`DE001234;${zwei(d)}.${zwei(m)}.${y};${n};x;${a};1000,00`).join('\n'))});
+(async()=>{const b=await chromium.launch(),lauf=async(uhr,f)=>{const p=await dev0(b,{clock:uhr,bad:()=>bad++});await p.click('nav [data-v=konto]');await p.setInputFiles('#csv',file(f));await p.waitForTimeout(400);
+    return async v=>{await p.click(`nav [data-v=${v}]`);return(await p.innerText('#app')).replace(/\u00a0/g,' ')}};
+  let g=await lauf(new Date(2027,1,15,12),()=>1),t=await g('start');
+  ok('Februar, alte Daten: keine Abbuchung in der Vergangenheit',!/\d+\. Jan/.test(t)&&/In den nächsten 7 Tagen geht nichts Festes ab/.test(t)&&/1\. Mär[\s\S]*Hausverwaltung/.test(t));t=await g('fix');ok('Fixkosten: nächste Termine ab heute',/1\. Mär/.test(t)&&/10\. Mär/.test(t)&&!/Jan/.test(t));
+  g=await lauf(new Date(2027,0,1,9),()=>1);t=await g('start');ok('1. Januar: vergleicht Dezember statt 0 €',/im Dezember 120 € ausgegeben, genauso viel wie im November bis zum gleichen Tag/.test(t)&&/7 Tagen gehen 600,00 € ab/.test(t));
+  g=await lauf(new Date(2026,11,28,12),([,m,d])=>m<12||d<=10);t=await g('start');ok('Stand 10. Dezember, heute 28.: gleicher Zeitraum',/im Dezember 50 € ausgegeben, genauso viel wie im November bis zum gleichen Tag/.test(t));t=await g('tx');ok('Ausgaben ebenso',/675,00 € ausgegeben, genauso viel wie im Vormonat bis zum gleichen Tag/.test(t));
+  console.log(bad?bad+' Fehler':'Alles in Ordnung');await b.close();process.exit(bad?1:0)})().catch(e=>{console.log(e);process.exit(1)});

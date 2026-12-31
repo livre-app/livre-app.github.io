@@ -34,6 +34,16 @@ Ein Konto für armoire, Lumi, Lune (Kalender) und Livre: gleiches Supabase-Proje
 ## Weihnachtsgeld (26.12.2026)
 Ankreuzen unter Ausgaben (November, Dezember oder wenn deutlich mehr kam), Nachfrage auf der Übersicht ab 10 % mehr (`wgQ`). `lohn()` erkennt das Gehalt, `wgOf(M)` rechnet Gehalt minus Vormonat (angekreuzte und fehlende Monate werden übersprungen, bis 3 zurück). Gespeichert in `set.wg["JJJJ-MM"]` = {} oder {a: selbst eingetragen}, `set.wgn` = Nein. `ohneWg()` nimmt das Extra aus der Gehaltserkennung, sonst rechnet die Vorschau jeden Monat mit zu viel. Rechnung auf dem Gerät, ohne KI. Test `node e2e/wg.js`.
 
+## Planen und prüfen (31.12.2026)
+Marvin wählte Budgets, Kontostand-Kurve, Abo-Check, Sparziele, Jahresrückblick, gemeinsame Kosten. Menü unten auf der Übersicht (`menuP`, `H.sub`, Zurück über `S.bk`), Ansichten `V.bud/abo/ziele/gem/jahr`, Formulare in `FORM`.
+- Eigene Einträge liegen in `E` (Sync `e/<key>`), weil ältere App-Versionen unbekannte Schlüsselarten in der Cloud löschen würden: `b:<Kategorie>` {a}, `a:<Fixkosten-id>` {d letzter Kündigungstag, v Verlängerung in Monaten, x gekündigt}, `z:<id>` Sparziel {n, z, s, d, k 1 = liegt auf diesem Konto}, `g:<id>` gemeinsame Kosten {t 1 ich / 2 andere Person / 3 ausgeglichen, d, n, a, b Anteil}, `gn` {n}.
+- Budgets rechnen den Monat von `bis()`, volle Beträge (auch geteilte Buchungen). `ueblich(c)` = Median der letzten 6 vollen Monate.
+- `kurve()`: Tag für Tag ab dem letzten bekannten Tag, gleiche Regeln wie `plan()`, bis zum Gehalt (unter 8 Tagen bis zum übernächsten). Nur mit Kontostand, genug Daten und aktuellen Umsätzen.
+- `frist(f)` rückt um `v` Monate weiter; Erinnerung auf der Übersicht ab 30 Tage vorher (`fristC`), keine Mitteilungen. `VTR` = Kategorien im Abo-Check.
+- Gespartes auf diesem Konto (`zK()`) zählt nicht als frei (Übersicht, `plan`, Widget).
+- Gemeinsame Kosten: nur eigene Liste, die andere Person sieht sie nicht. `gK(t)` = Schlüssel einer Buchung.
+- Jahresrückblick: im Januar und Februar zuerst das Vorjahr. Test `node e2e/planen.js`. sw fixum-v16.
+
 ## Kalender (25.12.2026)
 Marvins Kalender-App (Lune, Repo Marv1n120/Notify) nutzt dasselbe Konto. Livre liest nur: `kalPull` nach dem Abgleich (höchstens jede Minute) aus `kal_cals` und `kal_events` (RLS: nur Kalender, in denen man Mitglied ist), gekürzt in IndexedDB-Key `kal` (`KAL`, `K` zeigt auf KAL oder Beispiel). An Lune wurde nichts geändert; Datenform dort: `data = {t, ad, s, e, rr {f,i,wd,u}, ex, loc}`, `occ` hier muss zu `occOf` dort passen.
 - `evs(von, bis)` liefert Termine mit Kosten. Reihenfolge: eigener Betrag für den Termin (`D.e['<id>@<Tag>']`), Betrag im Titel ("Kino 25 €"), abgesagt = 0, üblicher Betrag (`D.e[<Regel>|'t:<titel>']`), Regel `ER` (Kino, Café, Essen gehen …: Median eigener Buchungen ab 2, sonst Schätzung). Shopping, Reise, Konzert, Geburtstag fragen erst nach einem Budget (Vorschlag, nicht eingerechnet). Beträge synchron als `e/<key>` in `fixum_records`, nie in Lune (gemeinsame Kalender).

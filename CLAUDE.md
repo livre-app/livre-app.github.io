@@ -34,6 +34,9 @@ Ein Konto für armoire, Lumi, Lune (Kalender) und Livre: gleiches Supabase-Proje
 ## Weihnachtsgeld (26.12.2026)
 Ankreuzen unter Ausgaben (November, Dezember oder wenn deutlich mehr kam), Nachfrage auf der Übersicht ab 10 % mehr (`wgQ`). `lohn()` erkennt das Gehalt, `wgOf(M)` rechnet Gehalt minus Vormonat (angekreuzte und fehlende Monate werden übersprungen, bis 3 zurück). Gespeichert in `set.wg["JJJJ-MM"]` = {} oder {a: selbst eingetragen}, `set.wgn` = Nein. `ohneWg()` nimmt das Extra aus der Gehaltserkennung, sonst rechnet die Vorschau jeden Monat mit zu viel. Rechnung auf dem Gerät, ohne KI. Test `node e2e/wg.js`.
 
+## Monatswechsel (01.01.2027)
+Marvin: nach dem Laden von September standen beim Blättern Monate als "fehlt" da, mal der eine, mal der andere. `S.m` zählt ab `NOW`, und `NOW` springt (neuer Tag, alte Daten, Abgleich). Jetzt hält `show()` den gezeigten Monat fest, Monatsliste und Säulen geben den echten Monat weiter (`mset`). Kommt beim Abgleich Neues, während ein Feld offen ist, wird nach dem Verlassen neu gezeichnet (`offen`). Nie abgeglichene lokale Einträge schlagen eine frühere Löschung in der Cloud. Laufender Monat ohne Umsätze heißt "noch leer". Test `node e2e/monate.js`. sw fixum-v17.
+
 ## Planen und prüfen (31.12.2026)
 Marvin wählte Budgets, Kontostand-Kurve, Abo-Check, Sparziele, Jahresrückblick, gemeinsame Kosten. Menü unten auf der Übersicht (`menuP`, `H.sub`, Zurück über `S.bk`), Ansichten `V.bud/abo/ziele/gem/jahr`, Formulare in `FORM`.
 - Eigene Einträge liegen in `E` (Sync `e/<key>`), weil ältere App-Versionen unbekannte Schlüsselarten in der Cloud löschen würden: `b:<Kategorie>` {a}, `a:<Fixkosten-id>` {d letzter Kündigungstag, v Verlängerung in Monaten, x gekündigt}, `z:<id>` Sparziel {n, z, s, d, k 1 = liegt auf diesem Konto}, `g:<id>` gemeinsame Kosten {t 1 ich / 2 andere Person / 3 ausgeglichen, d, n, a, b Anteil}, `gn` {n}.
